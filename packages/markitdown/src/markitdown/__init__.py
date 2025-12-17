@@ -17,6 +17,17 @@ from ._exceptions import (
     FileConversionException,
     UnsupportedFormatException,
 )
+from ._profiles import (
+    ConversionProfile,
+    PROFILES,
+    get_profile,
+    list_profiles,
+    DEFAULT_PROFILE,
+    LLM_PROFILE,
+    FAST_PROFILE,
+    PLAIN_PROFILE,
+    RICH_PROFILE,
+)
 
 __all__ = [
     "__version__",
@@ -31,4 +42,14 @@ __all__ = [
     "StreamInfo",
     "PRIORITY_SPECIFIC_FILE_FORMAT",
     "PRIORITY_GENERIC_FILE_FORMAT",
+    # Profiles
+    "ConversionProfile",
+    "PROFILES",
+    "get_profile",
+    "list_profiles",
+    "DEFAULT_PROFILE",
+    "LLM_PROFILE",
+    "FAST_PROFILE",
+    "PLAIN_PROFILE",
+    "RICH_PROFILE",
 ]

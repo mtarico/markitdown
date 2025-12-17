@@ -8,6 +8,7 @@ from textwrap import dedent
 from importlib.metadata import entry_points
 from .__about__ import __version__
 from ._markitdown import MarkItDown, StreamInfo, DocumentConverterResult
+from ._profiles import PROFILES, list_profiles
 
 
 def main():
@@ -110,6 +111,21 @@ def main():
         help="Keep data URIs (like base64-encoded images) in the output. By default, data URIs are truncated.",
     )
 
+    parser.add_argument(
+        "--profile",
+        type=str,
+        choices=list_profiles(),
+        help="Use a conversion profile with preset options. Available profiles: "
+        + ", ".join(f"'{p}'" for p in list_profiles())
+        + ". Profile options can be overridden by other flags.",
+    )
+
+    parser.add_argument(
+        "--list-profiles",
+        action="store_true",
+        help="List available conversion profiles and exit.",
+    )
+
     parser.add_argument("filename", nargs="?")
     args = parser.parse_args()
 
@@ -155,6 +171,14 @@ def main():
             extension=extension_hint, mimetype=mime_type_hint, charset=charset_hint
         )
 
+    if args.list_profiles:
+        # List available profiles, then exit
+        print("Available MarkItDown Conversion Profiles:\n")
+        for name, profile in PROFILES.items():
+            print(f"  {name:<12} {profile.description}")
+        print("\nUse --profile <name> to apply a profile.\n")
+        sys.exit(0)
+
     if args.list_plugins:
         # List installed plugins, then exit
         print("Installed MarkItDown 3rd-party Plugins:\n")
@@ -181,10 +205,15 @@ def main():
             _exit_with_error("Filename is required when using Document Intelligence.")
 
         markitdown = MarkItDown(
-            enable_plugins=args.use_plugins, docintel_endpoint=args.endpoint
+            enable_plugins=args.use_plugins,
+            docintel_endpoint=args.endpoint,
+            profile=args.profile,
         )
     else:
-        markitdown = MarkItDown(enable_plugins=args.use_plugins)
+        markitdown = MarkItDown(
+            enable_plugins=args.use_plugins,
+            profile=args.profile,
+        )
 
     if args.filename is None:
         result = markitdown.convert_stream(
