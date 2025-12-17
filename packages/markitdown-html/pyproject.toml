@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "markitdown-html"
+dynamic = ["version"]
+description = "Convert Markdown to sanitized HTML"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+keywords = ["markdown", "html", "converter", "sanitizer", "xss"]
+authors = [
+  { name = "Adam Fourney", email = "adamfo@microsoft.com" },
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+  "markdown-it-py>=3.0.0",
+  "mdit-py-plugins>=0.4.0",
+  "nh3>=0.2.14",
+]
+
+[project.urls]
+Documentation = "https://github.com/microsoft/markitdown#readme"
+Issues = "https://github.com/microsoft/markitdown/issues"
+Source = "https://github.com/microsoft/markitdown"
+
+[tool.hatch.version]
+path = "src/markitdown_html/__about__.py"
+
+[tool.hatch.envs.default]
+features = []
+
+[tool.hatch.envs.hatch-test]
+extra-dependencies = []
+
+[tool.hatch.envs.types]
+extra-dependencies = [
+  "mypy>=1.0.0",
+]
+
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:src/markitdown_html tests}"
+
+[tool.coverage.run]
+source_pkgs = ["markitdown_html", "tests"]
+branch = true
+parallel = true
+omit = [
+  "src/markitdown_html/__about__.py",
+]
+
+[tool.coverage.paths]
+markitdown_html = ["src/markitdown_html", "*/markitdown-html/src/markitdown_html"]
+tests = ["tests", "*/markitdown-html/tests"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "no cov",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/markitdown_html"]
