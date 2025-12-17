@@ -18,6 +18,7 @@ import codecs
 
 from ._stream_info import StreamInfo
 from ._uri_utils import parse_data_uri, file_uri_to_path
+from ._profiles import ConversionProfile, get_profile, PROFILES
 
 from .converters import (
     PlainTextConverter,
@@ -99,10 +100,14 @@ class MarkItDown:
         *,
         enable_builtins: Union[None, bool] = None,
         enable_plugins: Union[None, bool] = None,
+        profile: Union[None, str, ConversionProfile] = None,
         **kwargs,
     ):
         self._builtins_enabled = False
         self._plugins_enabled = False
+
+        # Resolve and store the profile
+        self._profile: Union[None, ConversionProfile] = get_profile(profile)
 
         requests_session = kwargs.get("requests_session")
         if requests_session is None:
@@ -127,7 +132,15 @@ class MarkItDown:
         ):  # Default to True when not specified
             self.enable_builtins(**kwargs)
 
-        if enable_plugins:
+        # Determine effective enable_plugins value:
+        # 1. Explicit enable_plugins argument takes precedence
+        # 2. Profile's enable_plugins is used if no explicit argument
+        # 3. Default is False (don't enable plugins)
+        effective_enable_plugins = enable_plugins
+        if effective_enable_plugins is None and self._profile is not None:
+            effective_enable_plugins = self._profile.enable_plugins
+
+        if effective_enable_plugins:
             self.enable_plugins(**kwargs)
 
     def enable_builtins(self, **kwargs) -> None:
@@ -541,18 +554,33 @@ class MarkItDown:
         # The sort is guaranteed to be stable, so converters with the same priority will remain in the same order.
         sorted_registrations = sorted(self._converters, key=lambda x: x.priority)
 
+        # Get list of disabled converters from profile (if any)
+        disabled_converters: List[str] = []
+        if self._profile is not None:
+            disabled_converters = self._profile.disabled_converters
+
         # Remember the initial stream position so that we can return to it
         cur_pos = file_stream.tell()
 
         for stream_info in stream_info_guesses + [StreamInfo()]:
             for converter_registration in sorted_registrations:
                 converter = converter_registration.converter
+
+                # Skip converters disabled by profile
+                converter_name = type(converter).__name__
+                if converter_name in disabled_converters:
+                    continue
+
                 # Sanity check -- make sure the cur_pos is still the same
                 assert (
                     cur_pos == file_stream.tell()
                 ), "File stream position should NOT change between guess iterations"
 
-                _kwargs = {k: v for k, v in kwargs.items()}
+                # Start with profile options as defaults, then override with kwargs
+                _kwargs: Dict[str, Any] = {}
+                if self._profile is not None:
+                    _kwargs.update(self._profile.get_options())
+                _kwargs.update(kwargs)
 
                 # Copy any additional global options
                 if "llm_client" not in _kwargs and self._llm_client is not None:
@@ -662,6 +690,11 @@ class MarkItDown:
         self._converters.insert(
             0, ConverterRegistration(converter=converter, priority=priority)
         )
+
+    @property
+    def profile(self) -> Union[None, ConversionProfile]:
+        """Return the current conversion profile, or None if no profile is set."""
+        return self._profile
 
     def _get_stream_info_guesses(
         self, file_stream: BinaryIO, base_guess: StreamInfo
